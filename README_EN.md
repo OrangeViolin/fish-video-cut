@@ -1,62 +1,54 @@
-<div align="center">
-
 # fish-video-cut
 
-**[中文](README.md)** | English
+[中文](README.md) · [Agent skill](SKILL.md) · [Portrait guide](references/journal-fx.md) · [Screen tutorial guide](references/screen-recording.md)
 
-[![GitHub stars](https://img.shields.io/github/stars/OrangeViolin/fish-video-cut)](https://github.com/OrangeViolin/fish-video-cut/stargazers)
-[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![Cursor](https://img.shields.io/badge/Cursor-skill-C44536)](SKILL.md)
+**Edit a talking head from the original take.** Keep speech and camera cuts together, arrange typography behind the speaker, show steps above a small portrait and export a matching 3:4 cover. Search the local storyboard to jump to any line and trace it to the original recording.
 
-**01fish talking-head and screen-recording cut pipeline.**
+<a href="assets/journal-fx/demo.mp4"><img src="assets/journal-fx/cards.gif" alt="Photo wheel and paper transitions" width="30%"></a>
+<a href="assets/journal-fx/demo.mp4"><img src="assets/journal-fx/explain.gif" alt="Title behind the speaker and step cards" width="30%"></a>
+<a href="assets/journal-fx/study.mp4"><img src="assets/journal-fx/tutorial.gif" alt="Screen focus and phone overlay" width="30%"></a>
 
-Hand a recording to a Cursor Agent and get a publish-ready cut: trim, intro and BGM, mosaic, subtitles, covers, QC, publish.
+### Choose a workflow
 
-This is an Agent Skill. The scripts in this repo also run on their own.
+| Primary footage | Workflow |
+| --- | --- |
+| Presenter, commentary, product walkthrough | Default portrait editor. Preserve live audio, add timed cards, captions, optional retouch and sound effects. |
+| Screen recording with a corner camera | Existing mosaic, ASS caption and mix tools in `scripts/mosaic`, `scripts/subs` and `scripts/mix`. Calibrate the crop and bubble coordinates before rendering. |
 
-It is a deterministic edit pipeline. The picture comes from your own footage.
+### Install and try it
 
-</div>
-
-Chinese documentation is the source of truth: **[README.md](README.md)**.
-
-## Pipeline
-
-1. Trim
-2. Intro / BGM (optional [video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft) opener)
-3. Mosaic sensitive on-screen data
-4. Subtitles (style B)
-5. Covers (3:4 and 16:9)
-6. QC stills
-7. Publish after you confirm
-
-## Samples
-
-12-second previews. Click a cover.
-
-<div align="center">
-
-<a href="assets/demos/ep01-rea-preview.mp4"><img src="assets/demos/ep01-rea-cover.jpg" width="270" alt="AI news EP.01 REA cover"></a>
-&nbsp;&nbsp;
-<a href="assets/demos/ep-bot-tutorial-preview.mp4"><img src="assets/demos/ep-bot-tutorial-cover.jpg" width="270" alt="One-person company bot tutorial cover"></a>
-
-</div>
-
-## Install
-
-```text
-Install this skill: https://github.com/OrangeViolin/fish-video-cut
-```
+Use macOS with Xcode Command Line Tools, FFmpeg including libx264 and libx265, ffprobe and uv. The launcher requests Python 3.12. Live portrait tracking uses Apple Vision. The two reproducible examples include a drawn presenter and test tones.
 
 ```bash
 git clone https://github.com/OrangeViolin/fish-video-cut.git
 cd fish-video-cut
-mkdir -p ~/.cursor/skills
-ln -s "$(pwd)" ~/.cursor/skills/fish-video-cut
+mkdir -p "$HOME/.codex/skills"
+ln -s "$PWD" "$HOME/.codex/skills/fish-video-cut"
+# Cursor users can link the same directory into ~/.cursor/skills instead.
+work=$(mktemp -d)
+./fish demo "$work/cards"
+./fish study "$work/tutorial"
+open "$work/cards/render/storyboard.html"
 ```
 
-Full usage, brand colors (`#1A3328`, `#C44536`, `#F2EDE3`), the publish checklist, and the tip QR are in [README.md](README.md).
+### Edit a camera take
 
-## License
+Use an upright 9:16 constant-frame-rate SDR Rec.709 file with audio. Work outside the skill repository. The initial plan is a framing test of up to five seconds. Review the local word timestamps and edit `cut.json` yourself or with an agent. The CLI renders your decisions. [Example plan](assets/journal-fx/example.json) · [Tutorial layouts](assets/journal-fx/layouts.json).
 
-[MIT](LICENSE). Mixkit music is not bundled. Demo covers and previews are 01fish samples.
+```bash
+job="$HOME/Movies/fish-projects/take-01"
+./fish init "$job" --source "$HOME/Movies/take-01.mp4"
+cfg="$job/cut.json"
+./fish transcribe "$cfg" --model small --language en --download
+# Edit title, poster time, cards, source ranges, verbatim captions and shot cues.
+./fish check "$cfg"
+./fish preview "$cfg"
+./fish finish "$cfg" --archive --apple
+./fish verify "$cfg"
+```
+
+Skip transcription with a reviewed transcript. Omit `--download` for cached models. Use `music: false` or point the music setting at a licensed local track. The cut list uses half-open ranges in camera seconds. Caption offsets are relative to their cut. Shot beats are relative to the shot.
+
+A 1728 × 3072 recording becomes a re-composed 2304 × 3072 page. The MP4 is a 10-bit HEVC share copy. The optional MOV preserves post-composite 10-bit 4:2:0 video and 24-bit PCM samples losslessly. The original file stays intact. `--apple` adds a macOS decode pass. In the build folder, review the separate PNG cover, SRT, audio stems, timeline, CSV, HTML storyboard and verification reports. Keep the original take and all private project files outside the repository. Review audio, faces and confidential screen content before sharing.
+
+[MIT](LICENSE) for code and documentation. Fonts retain their own licenses. No personal voice model or licensed music is included. The [original 01fish examples](assets/demos/) and [Chinese guide](README.md) remain available.

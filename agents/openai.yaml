@@ -1,0 +1,4 @@
+interface:
+  display_name: "01fish · 口播剪辑"
+  short_description: "真人口播默认 3:4 原声精剪、信息框和翻卡封面，兼容录屏打码与画中画教程"
+  default_prompt: "请用 $fish-video-cut 剪这条口播，保留我的现场原声，按内容排镜，视频和封面都做成 3:4。"

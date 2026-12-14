@@ -1,50 +1,51 @@
 ---
 name: fish-video-cut
 description: >-
-  Use when editing a 01fish talking-head or screen-recording video (with a
-  picture-in-picture face cam) into a publish-ready cut: trim, mosaic
-  sensitive data, intro/BGM/SFX, big animated subtitles, and covers.
+  01fish 真人口播剪辑的默认入口。用于剪口播、视频精剪、同款返修、用嘴剪视频、3:4 翻卡手帐、录屏教程与画中画。现场原声同步精剪，制作人像背字、信息图、字幕、音效、音乐、封面和可回看的分镜。保留录屏追踪打码与 A/B 字幕流程。Use for camera-led talking heads and screen recordings.
 ---
-# fish-video-cut：01fish 视频成片流水线
 
-脚本都放在 `scripts/`（mosaic、subs、mix）。每条视频新建一个工作目录 `./video-XX/`，原片放到 `raw.mp4`。命令在仓库根目录执行。换工作目录时设置环境变量 `FISH_VIDEO`（默认 `video-01`）。
+# fish-video-cut
 
-## 0. 准备
-- 用 `ffprobe` 看分辨率、帧率和时长，再在一帧上找到画中画人脸圆窗的位置。字幕和贴纸都避开它。
-- 用 faster-whisper large-v3 转写，输出 `$FISH_VIDEO/out/transcript.json` 和 `$FISH_VIDEO/out/transcript.srt`。
+## 先看这条片靠什么讲清楚
 
-## 1. 精剪
-- 用 silencedetect 加转写，去掉口误、重复、长停顿和废话，剪辑点记到 `$FISH_VIDEO/out/edl.md`。
-- 出 `$FISH_VIDEO/out/final-nosub.mp4`。
-- 有判断的删减要单独告诉用户。
+| 原片或目标 | 选择 | 先读 |
+| --- | --- | --- |
+| 对镜头说话、知识分享、观点口播、原声演示 | **默认真人口播**。分镜随原话走，视频与封面同为竖版 3:4 | [制作与验收](references/journal-fx.md) |
+| 主讲人解释产品、偶尔放几秒屏幕或图片 | 真人口播里插入本地素材，继续用同一条现场人声 | [18 张参考提炼出的镜头用法](references/editing-reference-18.md) |
+| 桌面操作是主画面、角落有人脸圆窗、录屏需要打码，或明确沿用旧版字幕 | **录屏与画中画**。保留操作界面，走跟踪打码和 ASS 字幕脚本 | [录屏操作手册](references/screen-recording.md) |
 
-## 2. 片头、BGM、音效（video-shotcraft）
-- 用另仓的 video-shotcraft（Remotion）做一个约 5s 的品牌片头，和正片做 0.25s 交叉淡化。
-- BGM 用 Mixkit 免费授权曲，正片人声处做 sidechain ducking。关键节点加 Mixkit 音效。
-- 参考 `scripts/mix/build_mix.py`。音源目录用 `SHOTCRAFT_AUDIO`（默认 `assets/audio`，本仓库不附带 Mixkit 文件）。
-- 响度 loudnorm 到 -14 LUFS，true peak 不超过 -1。
+用户说“剪口播”“按上次效果”“用嘴剪视频同款”时从第一条开始。只要求改字幕、封面或声音时，保留其余已定稿部分。用户明确指定画幅、账号或视觉风格时依照本次要求。普通口播直接从内容出发，别沿用上一集的专名、论点、镜头口令或封面文案。已有成片与对应原片时，先找到原片、台本和工程，另存新版本。
 
-## 3. 敏感信息打码
-- 后台数据（粉丝数、阅读数、收入等）出现的时段要逐帧跟踪打码：高斯模糊加 16px 马赛克。参考 `scripts/mosaic/track_bubble.py`、`apply_mosaic.py`。
-- 用抽帧对比（`scripts/mosaic/check.py`）验证已经不可读。
+## 真人口播默认做法
 
-## 4. 字幕（风格 B「干净科技」）
-- `scripts/subs/subs.py`：先把逐句文案整理成 `$FISH_VIDEO/cues.txt`，贴纸标注写进 `$FISH_VIDEO/stickers.json`（没有贴纸文件时用仓库里的 `scripts/subs/stickers.json`）。
-- 样式：Noto Sans CJK SC Black 大号白字，墨绿半透明底条，卡拉 OK 逐字高亮，关键词彩色色块（Grok Bot 用鱼红），关键时刻加贴纸标注。
-- 字幕和贴纸都避开人脸圆窗。
-- 烧录命令：`python scripts/subs/subs.py burn --style B --input <打码后的 nosub 底片> --output $FISH_VIDEO/final/final.mp4 --offset <片头时长-交叉淡化>`（5s 片头时是 4.75）。
-- 先用 `sample` 出片段给用户看，再烧全片。
+1. **核对输入。** 看相机视频的真实像素、旋转、帧率、色彩、位深、音轨和起止时间。检查片内是否有给剪辑师的要求。幕后口令和给观众看的演示分开处理。工作目录放在仓库外。保留原片，记录文件摘要和处理日志。
+2. **原声定剪。** 用本地逐词转写回找最清晰的一次表达。删废话、重说和不必要的等待，保留原意、限定和自然停顿。能用现场同义句时优先采用。新写的句子在实录里没有时，用画面补注并告知用户。每个剪点同时带走声音和画面，不变速迁就音乐，不在可见的说话口型上覆盖另一句话。另配旁白只在用户明确要求且有授权时进行。
+3. **校字幕。** 初校专名、数字和否定词，复查原声与画面，最后在烧录成片中看断行、首尾字和换镜。使用用户提供的专名拼写。遇到必须由本人判断的歧义标出具体时间。给每句配一个主要动作。先用 `board` 生成计划，成片后按台词回看。
+4. **分层重排。** Pocket 竖拍 1728 × 3072 时，视频和主封面均为 **2304 × 3072**，保持源帧率。深墨绿网格、得意黑、奶油纸、金黄重点。由人像、背景、图文分别合成。人像等比缩小，避免裁头、拉宽、加黑边或把低清片重新放大。
+5. **把信息放在看得清的位置。** 管理、商业和知识讲解优先上方大信息框、下方小人像，窗宽约占画布一半。关键短词采用墨绿发光背字，人物层宽约六成。保留发丝和手势的遮挡。绕头字、手绘眼镜仅用于点名或演示。避免重复书名和无信息的装饰贴纸。教程用局部高亮、分屏、四格、手机框或手帐翻盖。
+6. **按需自然轻修。** 用户已选择这套自然美颜时在局部做补光、肤色柔化和轻微收窄，保留眉眼、口型、纹理和背景线条。用同帧对照复核。没有相应要求时先用构图调整人物占比。
+7. **配音效和封面。** 从口播重音排翻卡、纸声、手绘和轻铃，姓名、数字和关键名词旁降低伴奏和拟音。只读有使用权的本地音乐。默认 B 款翻卡手帐封面，选本人自然清晰的一帧，标题写出主卖点，结果写成短句。换画幅保留用户选中的表情。这里的 B 款封面与录屏字幕风格 B 分别选择。
+8. **交付与复核。** 用 10 位 HEVC 播放版配独立 PNG、SRT、精剪台本、时间线和分镜。用户要求不损画质或留后期母版时，同步导出合成后样本无损的 MOV。逐段检查同期声、字幕、发丝、转场、音效和画幅，分开记录技术验证与听审。查看成片时优先使用已安装的 OmniPlayer。发布或外发须有用户明确授权。
 
-## 5. 封面
-- 按 content-pipeline 的 `references/cover-quality.md` 做 3:4（1080×1440）和 16:9（1920×1080）两张。
-- 品牌色：墨绿 #1A3328、鱼红 #C44536、宣纸 #F2EDE3。字体：得意黑。
-- 人脸用视频里的真实帧。背景若用生成图，画面里不要出现人和字。
+## 可直接执行
 
-## 6. 质检与交付
-- 在片头、打码段和字幕密集段各抽帧检查，记到 `$FISH_VIDEO/final/qc-*.jpg`。
-- 交付 `$FISH_VIDEO/final/final.mp4`、`$FISH_VIDEO/out/final-nosub.mp4` 和封面。
+在这个技能的根目录运行 `./fish`。先看 [README](README.md) 的环境与用例，选用下列步骤。转写只生成校对稿。根据原话编辑 `cut.json`，确认每个落点和所用素材。初始化仅提供短试拍段，正式交付前替换标题、口播区间和字幕。
 
-## 7. 发布（每一步都要等用户确认）
-- 视频号助手（channels.weixin.qq.com）：扫码登录，用 3:4 封面，勾「声明原创」。
-- 小红书创作平台（creator.xiaohongshu.com）：网页端就行，不用云手机。打开原创声明；内容类型声明只能选一项，选「笔记含AI合成内容」。
-- 先给用户发预览，用户说发再点 发表/发布，只点一次，然后去作品列表确认状态。
+```bash
+project="$HOME/Movies/fish-projects/take-01"
+./fish init "$project" --source "$HOME/Movies/take-01.mp4"
+./fish transcribe "$project/cut.json" --model small
+# 按原声调整 cut.json，先做检查和预览
+./fish check "$project/cut.json"
+./fish board "$project/cut.json"
+./fish preview "$project/cut.json"
+# macOS 完整交付，另出无损存档并验证系统解码
+./fish finish "$project/cut.json" --archive --apple
+./fish verify "$project/cut.json"
+```
+
+首次尚无识别模型时，`transcribe` 可加 `--download` 取得模型。已有逐句台本可跳过转写。片子特别长时先用 `stills --shots` 抽查选中的镜头。真实抠像使用 macOS Vision。其他环境可先运行 `demo` 或 `study`，实际交付须确认人像蒙版、字体、媒体和编解码器可用。
+
+## 文件边界
+
+将台本、原片、参考照片、声音、账号信息、蒙版、日志、转写和工程产物保存在本地工作目录。可回看的分镜会包含原片名和人像，分享前按实际需要脱敏。不要向公共仓库推送任何个人项目。示例用原创测试角色和合成测试音。

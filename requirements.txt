@@ -1,7 +1,10 @@
 # Mosaic, subtitles, and shared image tooling
-opencv-python-headless>=4.8
-numpy>=1.24
-Pillow>=10.0
-fonttools>=4.40
+opencv-python-headless>=4.10,<6
+numpy>=2,<3
+Pillow>=11,<14
+fonttools>=4.50,<5
+# Portrait compositing and local audio. The studio CLI also declares its uv dependencies.
+scipy>=1.13,<2
+soundfile>=0.13,<1
 # Optional ASR
-# faster-whisper>=1.0
+# faster-whisper>=1,<2
